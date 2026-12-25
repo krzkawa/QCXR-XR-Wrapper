@@ -21,6 +21,7 @@ public class LoginHandler : MonoBehaviour
     public WindowHandler handler;
     public UIHandler UIHandler;
     public bool isDemoMode;
+    public static bool IsTestApp => Application.identifier.EndsWith(".mojotest");
     
     public string selectedAccountUsername = "Add Account";
     private string selectedAccountUUID;
@@ -36,10 +37,32 @@ public class LoginHandler : MonoBehaviour
 	    }
 	    configFile = File.ReadAllText(configPath);
 	    config = JsonConvert.DeserializeObject<ConfigHandler.Config>(configFile);
+	    AddTestDemoAccount();
 	    ParseAccounts();
 	    Login();
     }
 	
+    // The separate test app gets an account for Minecraft's own demo mode, so the engine can be tested
+    // without signing in. It's the same kind of account that Pojlib makes when the player doesn't own the game.
+    private void AddTestDemoAccount()
+    {
+	    if (Application.platform != RuntimePlatform.Android || !IsTestApp) return;
+	    if (config?.accounts == null || config.accounts.Any(account => account != null)) return;
+
+	    const string username = "DemoMode";
+	    const string uuid = "00000000-0000-0000-0000-000000000000";
+	    using AndroidJavaClass player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+	    using AndroidJavaObject activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+	    using AndroidJavaObject filesDir = activity.Call<AndroidJavaObject>("getFilesDir");
+	    string accountsDir = filesDir.Call<string>("getAbsolutePath") + "/accounts";
+	    Directory.CreateDirectory(accountsDir);
+	    File.WriteAllText(accountsDir + "/" + uuid + ".json", 
+		    $"{{\"accessToken\":\"0\",\"uuid\":\"{uuid}\",\"username\":\"{username}\",\"isDemoMode\":true,\"expiresOn\":0}}");
+
+	    config.accounts.Add(new ConfigHandler.Accounts { username = username, uuid = uuid });
+	    File.WriteAllText(configPath, JsonConvert.SerializeObject(config, Formatting.Indented));
+    }
+
     public void Login()
     {
 	    if (Application.platform != RuntimePlatform.Android) return;

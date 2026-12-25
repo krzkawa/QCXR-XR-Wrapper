@@ -84,7 +84,7 @@ public class UIHandler : MonoBehaviour
         }
         else if (loginHandler.isDemoMode)
         {
-            dropdownMain.interactable = false;
+            dropdownMain.interactable = LoginHandler.IsTestApp; // The test app has to try several versions
             modsButton.interactable = false;
             instancesButton.interactable = false;
             playButton.interactable = true;
