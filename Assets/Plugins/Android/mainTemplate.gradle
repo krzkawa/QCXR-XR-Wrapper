@@ -8,6 +8,8 @@ dependencies {
     implementation("com.google.guava:guava:31.0.1-jre")
     implementation("commons-io:commons-io:2.11.0")
     implementation("commons-codec:commons-codec:1.15")
+    implementation("org.apache.commons:commons-compress:1.24.0")
+    implementation("org.tukaani:xz:1.9")
     implementation("com.microsoft.azure:msal4j:1.17.0")
     implementation("com.github.Mathias-Boulay:android_gamepad_remapper:2.0.3")
 **DEPS**}
