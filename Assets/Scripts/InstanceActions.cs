@@ -32,10 +32,10 @@ public class InstanceActions : MonoBehaviour
         GameObject restore = UiCopy.CopyButton(actions.updateButton, buttons, "BackupsButton", "World Backups", actions.ShowBackups);
 
         // The two buttons of the scene leave space for one more above and one below them
-        MoveTo(actions.updateButton, -66);
-        MoveTo(copy, -111);
-        MoveTo(restore, -156);
-        MoveTo(buttons.Find("DeleteButton").gameObject, -201);
+        MoveTo(actions.updateButton, -65);
+        MoveTo(copy, -108.5f);
+        MoveTo(restore, -152);
+        MoveTo(buttons.Find("DeleteButton").gameObject, -195.5f);
         return actions;
     }
 
