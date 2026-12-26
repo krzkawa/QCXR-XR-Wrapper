@@ -110,5 +110,7 @@ public class ConfigHandler : MonoBehaviour
     {
         public string username;
         public string uuid;
+        // Only for the list. Pojlib decides by its own files if an offline account can be used.
+        public bool offline;
     }
 }

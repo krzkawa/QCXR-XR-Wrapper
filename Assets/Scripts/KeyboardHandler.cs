@@ -13,45 +13,48 @@ public class KeyboardHandler : MonoBehaviour
     public AudioSource keyPop;
     private static bool isShift;
 
+    // The name in the window for a new offline account, which only exists after it was opened once
+    [HideInInspector] public TMP_InputField offlineName;
+    public TMP_InputField FieldTemplate => ramSetter;
+
+    // The text field that the keys write to, or null if none is open
+    private TMP_InputField ActiveField
+    {
+        get
+        {
+            if (offlineName != null && offlineName.IsActive()) return offlineName;
+            if (searchBox.IsActive()) return searchBox;
+            if (ramSetter.IsActive()) return ramSetter;
+            return instanceEditor.IsActive() ? instanceEditor : null;
+        }
+    }
+
     private void Update()
     {
-        keyboard.SetActive(searchBox.IsActive() || ramSetter.IsActive() || instanceEditor.IsActive());
+        keyboard.SetActive(ActiveField != null);
     }
-    
+
+    private void Write(string text)
+    {
+        TMP_InputField field = ActiveField;
+        if (field == null) return;
+        // Text that is set from code isn't limited by the field itself
+        if (field.characterLimit > 0 && field.text.Length >= field.characterLimit) return;
+        field.text += text;
+        keyPop.Play();
+    }
+
     public void KeyPress(string key)
     {
-        if (searchBox.IsActive())
-        {
-            searchBox.text += isShift ? key.ToUpper() : key.ToLower();
-            keyPop.Play();
-        }
-        else if (ramSetter.IsActive())
-        {
-            ramSetter.text += isShift ? key.ToUpper() : key.ToLower();
-            keyPop.Play();
-        } else if (instanceEditor.IsActive())
-        {
-            instanceEditor.text += isShift ? key.ToUpper() : key.ToLower();
-            keyPop.Play();
-        }
+        Write(isShift ? key.ToUpper() : key.ToLower());
     }
 
     public void BackspacePress()
     {
-        if (searchBox.IsActive())
-        {
-            searchBox.text = searchBox.text.Remove(searchBox.text.Length - 1, 1);
-            keyPop.Play();
-        }
-        else if (ramSetter.IsActive())
-        {
-            ramSetter.text = ramSetter.text.Remove(ramSetter.text.Length - 1, 1);
-            keyPop.Play();
-        } else if (instanceEditor.IsActive())
-        {
-            instanceEditor.text = instanceEditor.text.Remove(instanceEditor.text.Length - 1, 1);
-            keyPop.Play();
-        }
+        TMP_InputField field = ActiveField;
+        if (field == null || field.text.Length == 0) return;
+        field.text = field.text.Remove(field.text.Length - 1, 1);
+        keyPop.Play();
     }
 
     public void ShiftPress()
@@ -74,19 +77,7 @@ public class KeyboardHandler : MonoBehaviour
 
     public void SpacePress()
     {
-        if (searchBox.IsActive())
-        {
-            searchBox.text += " ";
-            keyPop.Play();
-        }
-        else if (ramSetter.IsActive())
-        {
-            ramSetter.text += " ";
-            keyPop.Play();
-        } else if (instanceEditor.IsActive())
-        {
-            instanceEditor.text += " ";
-            keyPop.Play();
-        }
+        // Names can't have spaces, and the keyboard has no key for an underscore
+        Write(ActiveField == offlineName ? "_" : " ");
     }
 }
