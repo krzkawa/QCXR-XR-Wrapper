@@ -25,6 +25,9 @@ public class LoginHandler : MonoBehaviour
     
     public string selectedAccountUsername = "Add Account";
     private string selectedAccountUUID;
+    private const string AddAccount = "Add Account";
+    private const string AddOfflineAccount = "Add Offline Account";
+    private OfflineAccountWindow offlineAccountWindow;
     public SkinHandler skinHandler;
     private ConfigHandler.Config config;
 
@@ -66,13 +69,66 @@ public class LoginHandler : MonoBehaviour
     public void Login()
     {
 	    if (Application.platform != RuntimePlatform.Android) return;
-		isLoggedIn = false;
-	    selectedAccountUsername = accountDropdown.options[accountDropdown.value].text;
-	    selectedAccountUUID = accountUUIDMap[selectedAccountUsername];
+	    string selected = accountDropdown.options[accountDropdown.value].text;
+	    if (selected == AddOfflineAccount)
+	    {
+		    OpenOfflineAccountWindow();
+		    return;
+	    }
+
+	    isLoggedIn = false;
+	    selectedAccountUsername = selected;
+	    selectedAccountUUID = accountUUIDMap[selected];
 	    Debug.Log(selectedAccountUUID);
 	    loginText.SetActive(true);
-	    JNIStorage.apiClass.CallStatic("login", JNIStorage.activity, selectedAccountUsername == "Add Account" ? null : selectedAccountUUID);
+	    JNIStorage.apiClass.CallStatic("login", JNIStorage.activity, selectedAccountUsername == AddAccount ? null : selectedAccountUUID);
 	    CheckVerification();
+    }
+
+    // An offline account can have the same name as an official one
+    private static string Label(ConfigHandler.Accounts account)
+    {
+	    return account.offline ? account.username + " (offline)" : account.username;
+    }
+
+    private static bool HasOfficialAccount()
+    {
+	    return Application.platform == RuntimePlatform.Android
+	           && JNIStorage.apiClass.CallStatic<bool>("hasOfficialAccount", JNIStorage.activity);
+    }
+
+    // Shows the account that is in use in the list, for example after "Add Account" or "Add Offline Account"
+    private void ShowSelectedAccount()
+    {
+	    int index = accounts.FindIndex(account => account.uuid == selectedAccountUUID);
+	    accountDropdown.SetValueWithoutNotify(Mathf.Max(index, 0));
+    }
+
+    private void OpenOfflineAccountWindow()
+    {
+	    ShowSelectedAccount();
+	    if (!HasOfficialAccount())
+	    {
+		    UIHandler.SetAndShowError("Add an official Minecraft account first. Offline accounts are available after that.");
+		    return;
+	    }
+
+	    if (offlineAccountWindow == null)
+	    {
+		    offlineAccountWindow = OfflineAccountWindow.Make(handler.logoutWindow, GetComponent<KeyboardHandler>(), CreateOfflineAccount);
+	    }
+	    offlineAccountWindow.Open();
+    }
+
+    private string CreateOfflineAccount(string username)
+    {
+	    string error = JNIStorage.apiClass.CallStatic<string>("createOfflineAccount", JNIStorage.activity, username);
+	    if (string.IsNullOrEmpty(error))
+	    {
+		    JNIStorage.accountObj = JNIStorage.apiClass.GetStatic<AndroidJavaObject>("currentAcc");
+		    FinishLogin();
+	    }
+	    return error;
     }
 
     public void ParseAccounts()
@@ -80,33 +136,25 @@ public class LoginHandler : MonoBehaviour
 	    accounts.Clear();
 	    accountUUIDMap.Clear();
 
-	    int i = 0;
-	    foreach (var account in config.accounts.Where(account => account != null))
+	    // Offline accounts stay saved but hidden while there is no official account
+	    bool offlineUnlocked = HasOfficialAccount();
+	    accounts.AddRange(config.accounts.Where(account => account != null && (!account.offline || offlineUnlocked)));
+	    bool noAccounts = accounts.Count == 0;
+	    Debug.Log("Accounts parsed: " + accounts.Count);
+
+	    accounts.Add(new ConfigHandler.Accounts { username = AddAccount, uuid = "null" });
+	    accounts.Add(new ConfigHandler.Accounts { username = AddOfflineAccount, uuid = "null" });
+	    foreach (var account in accounts)
 	    {
-		    Debug.Log("Account " + i++);
-		    accounts.Add(account);
-		    accountUUIDMap[account.username] = account.uuid;
-		    Debug.Log("Account " + i++ + " added.");
+		    accountUUIDMap[Label(account)] = account.uuid;
 	    }
+	    accountDropdown.ClearOptions();
+	    accountDropdown.AddOptions(accounts.Select(Label).ToList());
 
-	    Debug.Log("Accounts parsed.");
-	    ConfigHandler.Accounts addAccount = new ConfigHandler.Accounts { username = "Add Account", uuid = "null" };
-
-	    if (accounts.Count == 0)
+	    if (noAccounts)
 	    {
 		    Debug.Log("No accounts, using account sign in.");
-		    accounts.Add(addAccount);
-		    accountUUIDMap[addAccount.username] = addAccount.uuid;
-		    accountDropdown.ClearOptions();
-		    accountDropdown.AddOptions(accounts.Select(account => account.username).ToList());
 		    Login();
-	    }
-	    else
-	    {
-		    accounts.Add(addAccount);
-		    accountUUIDMap[addAccount.username] = addAccount.uuid;
-		    accountDropdown.ClearOptions();
-		    accountDropdown.AddOptions(accounts.Select(account => account.username).ToList());
 	    }
     }
     
@@ -122,41 +170,37 @@ public class LoginHandler : MonoBehaviour
 			    JNIStorage.accountObj = JNIStorage.apiClass.GetStatic<AndroidJavaObject>("currentAcc");
 			    if (JNIStorage.accountObj != null)
 			    {
-				    string configFile = File.ReadAllText(configPath);
-				    string accName = JNIStorage.apiClass.GetStatic<string>("profileName");
-				    string accUUID = JNIStorage.apiClass.GetStatic<string>("profileUUID");
-				    Debug.Log("Logged Into " + accName + " | " + accUUID);
-				    loginText.SetActive(false);
-				    isLoggedIn = true;
-				    config = JsonConvert.DeserializeObject<ConfigHandler.Config>(configFile);
-				    bool accExists = config.accounts.Any(account => account.username == accName);
-				    if (config.accounts.All(account => account.uuid != accUUID))
-				    {
-					    config.accounts.Add(new ConfigHandler.Accounts { username = accName, uuid = accUUID });
-				    }
-
-				    config.lastSelectedAccount = accountDropdown.value;
-				    string JSON = JsonConvert.SerializeObject(config, Formatting.Indented);
-				    File.WriteAllText(configPath, JSON);
-				    isDemoMode = JNIStorage.apiClass.GetStatic<bool>("isDemoMode");
-				    if (!accExists)
-				    {
-					    ParseAccounts();
-				    }
-
-				    selectedAccountUsername = accName;
-				    selectedAccountUUID = accUUID;
-				    if (accName != "Add Account")
-				    {
-					    handler.LoadAv(selectedAccountUsername);
-				    }
-				    else
-				    {
-					    handler.LoadAv(accName);
-				    }
+				    FinishLogin();
 			    }
 		    }
 	    }
+    }
+
+    private void FinishLogin()
+    {
+	    string configFile = File.ReadAllText(configPath);
+	    string accName = JNIStorage.accountObj.Get<string>("username");
+	    string accUUID = JNIStorage.accountObj.Get<string>("uuid");
+	    bool offline = JNIStorage.accountObj.Get<bool>("isOffline");
+	    Debug.Log("Logged Into " + accName + " | " + accUUID);
+	    loginText.SetActive(false);
+	    isLoggedIn = true;
+	    config = JsonConvert.DeserializeObject<ConfigHandler.Config>(configFile);
+	    if (config.accounts.All(account => account?.uuid != accUUID))
+	    {
+		    config.accounts.Add(new ConfigHandler.Accounts { username = accName, uuid = accUUID, offline = offline });
+	    }
+	    isDemoMode = JNIStorage.accountObj.Get<bool>("isDemoMode");
+	    selectedAccountUsername = accName;
+	    selectedAccountUUID = accUUID;
+
+	    ParseAccounts();
+	    ShowSelectedAccount();
+	    config.lastSelectedAccount = accountDropdown.value;
+	    File.WriteAllText(configPath, JsonConvert.SerializeObject(config, Formatting.Indented));
+
+	    // The name of an offline account can belong to someone else, so it doesn't get that player's skin
+	    handler.LoadAv(offline ? "MHF_Steve" : accName);
     }
     
     public void RemoveAccount()
@@ -167,17 +211,19 @@ public class LoginHandler : MonoBehaviour
 	    configFile = File.ReadAllText(configPath);
 	    config = JsonConvert.DeserializeObject<ConfigHandler.Config>(configFile);
 	    
-	    config.accounts.RemoveAll(account => account.username == selectedAccountUsername);
+	    config.accounts.RemoveAll(account => account?.uuid == selectedAccountUUID);
 	    config.lastSelectedAccount = 0;
 	    string JSON = JsonConvert.SerializeObject(config, Formatting.Indented);
 	    File.WriteAllText(configPath, JSON);
-	    
-	    accountDropdown.ClearOptions();
-	    accountDropdown.AddOptions(accounts.Select(account => account.username).ToList());
-	    selectedAccountUsername = accounts.First().username;
 
+	    isDemoMode = false;
 	    handler.LogoutWindowUnsetter();
 	    ParseAccounts();
-	    handler.LoadAv(selectedAccountUsername);
+	    if (accounts.First().username != AddAccount)
+	    {
+		    // Without accounts, ParseAccounts already starts the sign in
+		    Login();
+	    }
+	    handler.LoadAv(accounts.First().offline ? "MHF_Steve" : accounts.First().username);
     }
 }
