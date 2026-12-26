@@ -81,7 +81,7 @@ public class OfflineAccountCheck : MonoBehaviour
         TMP_InputField field = keyboard.offlineName;
         for (int i = 0; i < TestName.Length; i++)
         {
-            // A player selects the field before typing, and maybe again in between
+            // A player may tap the field before typing or in between
             if (i == 0 || i == 5)
             {
                 field.OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left });
