@@ -67,10 +67,10 @@ public class InstanceActions : MonoBehaviour
     private static async Task Run(string startMessage, Func<string> work)
     {
         working = true;
-        Say(startMessage);
         string result;
         try
         {
+            Say(startMessage);
             result = await Task.Run(() =>
             {
                 AndroidJNI.AttachCurrentThread();
