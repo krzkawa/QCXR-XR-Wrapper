@@ -78,30 +78,26 @@ public class OfflineAccountCheck : MonoBehaviour
                 : JNIStorage.apiClass.CallStatic<string>("createOfflineAccount", JNIStorage.activity, username));
         window.Open();
         yield return null;
-        TMP_InputField field = keyboard.offlineName;
-        for (int i = 0; i < TestName.Length; i++)
+        yield return Picture(window.transform, "offline-check-empty.png");
+        foreach (char letter in TestName)
         {
-            // A player may tap the field before typing or in between
-            if (i == 0 || i == 5)
-            {
-                field.OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left });
-                yield return new WaitForSecondsRealtime(0.5f);
-            }
-            GameObject key = GameObject.Find(TestName[i].ToString().ToLower());
+            GameObject key = GameObject.Find(letter.ToString().ToLower());
             EventSystem.current.SetSelectedGameObject(key);
             yield return null;
-            yield return null;
             key.GetComponent<Button>().onClick.Invoke();
-            yield return null;
         }
         keyboard.SpacePress();
         keyboard.KeyPress("x");
         keyboard.BackspacePress();
         yield return null;
         yield return null;
-        Expect(field.textComponent.text.StartsWith(field.text) && field.text.Length > 0, "the name is drawn");
-        Expect(string.Equals(keyboard.offlineName.text, TestName + "_", StringComparison.OrdinalIgnoreCase),
-            "the keyboard writes the name: " + keyboard.offlineName.text);
+        TMP_Text label = window.transform.Find("Popout/Name").GetComponentInChildren<TMP_Text>();
+        Expect(string.Equals(window.PlayerName, TestName + "_", StringComparison.OrdinalIgnoreCase),
+            "the keyboard writes the name: " + window.PlayerName);
+        Expect(label.text == window.PlayerName && label.textInfo.characterCount == window.PlayerName.Length
+            && !label.canvasRenderer.cull && label.alpha > 0.9f, "the name is drawn, size " + label.fontSize);
+        string question = window.transform.Find("Popout/Text (TMP)").GetComponent<TMP_Text>().text;
+        Expect(question.StartsWith("Name"), "the window asks for a name: " + question);
         yield return Picture(window.transform, "offline-check-window.png");
 
         window.transform.Find("Popout/Create").GetComponent<Button>().onClick.Invoke();
