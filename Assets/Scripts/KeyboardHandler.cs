@@ -15,7 +15,7 @@ public class KeyboardHandler : MonoBehaviour
 
     // The name in the window for a new offline account, which only exists after it was opened once
     [HideInInspector] public TMP_InputField offlineName;
-    public TMP_InputField FieldTemplate => ramSetter;
+    public TMP_InputField FieldTemplate => searchBox;
 
     // The text field that the keys write to, or null if none is open
     private TMP_InputField ActiveField

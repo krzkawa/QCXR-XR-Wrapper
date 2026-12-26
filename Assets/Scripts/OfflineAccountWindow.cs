@@ -3,8 +3,8 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Asks for the name of a new offline account. It's made from copies of the sign out window and of the RAM
-// setting's text field, so it looks like the rest of the launcher.
+// Asks for the name of a new offline account. It's made from copies of the sign out window and of the mod
+// search's text field, so it looks like the rest of the launcher.
 public class OfflineAccountWindow : MonoBehaviour
 {
     private const string Question = "Name for the offline account:";
@@ -36,10 +36,11 @@ public class OfflineAccountWindow : MonoBehaviour
         SetClick(createButton.gameObject, result.Submit);
         SetClick(popout.Find("Back").gameObject, result.Close);
         SetClick(window, result.Close);
+        // Otherwise a tap that just misses the text field closes the window, because it goes on to the background
+        popout.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;
 
         result.nameField = Instantiate(keyboard.FieldTemplate, popout);
         result.nameField.name = "OfflineName";
-        Destroy(result.nameField.transform.Find("SetButton").gameObject);
         RectTransform field = (RectTransform)result.nameField.transform;
         field.anchorMin = field.anchorMax = field.pivot = new Vector2(0.5f, 0.5f);
         field.anchoredPosition3D = new Vector3(0, 6, 0);
@@ -49,11 +50,15 @@ public class OfflineAccountWindow : MonoBehaviour
         result.nameField.onSubmit = new TMP_InputField.SubmitEvent();
         result.nameField.contentType = TMP_InputField.ContentType.Standard;
         result.nameField.characterLimit = 16;
-        result.nameField.pointSize = 20;
+        // The launcher's keyboard writes to the field without selecting it, so a tap doesn't have to do anything
+        result.nameField.transition = Selectable.Transition.None;
+        result.nameField.interactable = false;
+        result.nameField.image.color = new Color(1, 1, 1, 0.1f);
         result.nameField.text = "";
         if (result.nameField.placeholder is TMP_Text placeholder)
         {
             placeholder.text = "Steve";
+            placeholder.alpha = 0.4f;
         }
         result.nameField.gameObject.SetActive(true);
         keyboard.offlineName = result.nameField;
