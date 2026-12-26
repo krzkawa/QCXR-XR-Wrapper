@@ -4,11 +4,13 @@ using System.IO;
 using System.Linq;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 // Checks on a headset that nobody wears that offline accounts are locked. Only in the separate test app, and only
 // if there is a file named "offline-check" in the app's files folder. It uses the same buttons as a player, can't
-// unlock anything, and writes offline-check.txt and pictures next to that file.
+// unlock anything, and writes offline-check.txt and pictures next to that file. With an official account it only
+// checks the window and the keyboard, and doesn't create an account.
 public class OfflineAccountCheck : MonoBehaviour
 {
     private const string TestName = "CheckName";
@@ -48,40 +50,56 @@ public class OfflineAccountCheck : MonoBehaviour
         TMP_Dropdown list = FindObjectsOfType<TMP_Dropdown>(true)
             .First(dropdown => dropdown.options.Any(option => option.text == "Add Offline Account"));
         string before = list.captionText.text;
-        Log("accounts: " + string.Join(", ", list.options.Select(option => option.text)));
-        Log("selected: " + before + ", demo: " + login.isDemoMode);
+        Log("entries in the account list: " + list.options.Count);
+        Log("demo account selected: " + login.isDemoMode);
 
         bool official = JNIStorage.apiClass.CallStatic<bool>("hasOfficialAccount", JNIStorage.activity);
         Log("official account added: " + official);
-        if (official)
+        if (!official)
         {
-            Log("STOPPED, because this only checks the lock");
-            yield break;
+            // The same as picking the entry in the list
+            ui.errorMenu.SetActive(false);
+            list.value = list.options.FindIndex(option => option.text == "Add Offline Account");
+            yield return null;
+            yield return null;
+            Expect(ui.errorMenu.activeInHierarchy, "a message is shown");
+            Log("message: " + ui.errorMenu.GetComponentInChildren<TextMeshProUGUI>(true).text);
+            Expect(GameObject.Find("OfflineAccountMenu") == null, "the name window stays closed");
+            Expect(list.captionText.text == before, "the list goes back to the account before");
+            Expect(ui.playButton.interactable == (before != "Add Account"), "Play is as before");
+            yield return Picture(ui.errorMenu.transform, "offline-check-locked.png");
+            ui.errorMenu.SetActive(false);
         }
-
-        // The same as picking the entry in the list
-        ui.errorMenu.SetActive(false);
-        list.value = list.options.FindIndex(option => option.text == "Add Offline Account");
-        yield return null;
-        yield return null;
-        Expect(ui.errorMenu.activeInHierarchy, "a message is shown");
-        Log("message: " + ui.errorMenu.GetComponentInChildren<TextMeshProUGUI>(true).text);
-        Expect(GameObject.Find("OfflineAccountMenu") == null, "the name window stays closed");
-        Expect(list.captionText.text == before, "the list goes back to " + before);
-        Expect(ui.playButton.interactable == (before != "Add Account"), "Play is as before");
-        yield return Picture(ui.errorMenu.transform, "offline-check-locked.png");
-        ui.errorMenu.SetActive(false);
 
         // Past the lock in the list, Pojlib has to refuse too. This also shows how the window looks.
         OfflineAccountWindow window = OfflineAccountWindow.Make(login.handler.logoutWindow, keyboard,
-            username => JNIStorage.apiClass.CallStatic<string>("createOfflineAccount", JNIStorage.activity, username));
+            username => official
+                ? "not created, there is an official account"
+                : JNIStorage.apiClass.CallStatic<string>("createOfflineAccount", JNIStorage.activity, username));
         window.Open();
         yield return null;
-        foreach (char key in TestName) keyboard.KeyPress(key.ToString());
+        TMP_InputField field = keyboard.offlineName;
+        for (int i = 0; i < TestName.Length; i++)
+        {
+            // A player selects the field before typing, and maybe again in between
+            if (i == 0 || i == 5)
+            {
+                field.OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left });
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+            GameObject key = GameObject.Find(TestName[i].ToString().ToLower());
+            EventSystem.current.SetSelectedGameObject(key);
+            yield return null;
+            yield return null;
+            key.GetComponent<Button>().onClick.Invoke();
+            yield return null;
+        }
         keyboard.SpacePress();
         keyboard.KeyPress("x");
         keyboard.BackspacePress();
         yield return null;
+        yield return null;
+        Expect(field.textComponent.text.StartsWith(field.text) && field.text.Length > 0, "the name is drawn");
         Expect(string.Equals(keyboard.offlineName.text, TestName + "_", StringComparison.OrdinalIgnoreCase),
             "the keyboard writes the name: " + keyboard.offlineName.text);
         yield return Picture(window.transform, "offline-check-window.png");
@@ -89,7 +107,7 @@ public class OfflineAccountCheck : MonoBehaviour
         window.transform.Find("Popout/Create").GetComponent<Button>().onClick.Invoke();
         yield return null;
         string answer = window.transform.Find("Popout/Text (TMP)").GetComponent<TMP_Text>().text;
-        Expect(window.gameObject.activeSelf && answer.Contains("official"), "Pojlib refuses: " + answer);
+        Expect(window.gameObject.activeSelf && answer.Contains("official"), "no account is created: " + answer);
         yield return Picture(window.transform, "offline-check-refused.png");
 
         window.transform.Find("Popout/Back").GetComponent<Button>().onClick.Invoke();

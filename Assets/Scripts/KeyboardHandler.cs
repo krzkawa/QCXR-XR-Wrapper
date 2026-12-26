@@ -29,6 +29,16 @@ public class KeyboardHandler : MonoBehaviour
         }
     }
 
+    private void Awake()
+    {
+        // The launcher has its own keyboard, and the app doesn't declare the Quest's one. A field that still tries to
+        // open that one fails again in every frame while it's selected, and typed text gets lost.
+        foreach (TMP_InputField field in FindObjectsOfType<TMP_InputField>(true))
+        {
+            field.shouldHideSoftKeyboard = true;
+        }
+    }
+
     private void Update()
     {
         keyboard.SetActive(ActiveField != null);
