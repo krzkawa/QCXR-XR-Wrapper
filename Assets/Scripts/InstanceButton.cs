@@ -15,11 +15,20 @@ public class InstanceButton : MonoBehaviour
     public UIHandler uiHandler;
     public CanvasGroup ScreenFade;
     bool gameReady = false;
+    // Set by the thread that starts the game. Unity's UI may only be changed in Update
+    private volatile bool launchFailed;
 
     public void Update()
     {
         if (Application.platform != RuntimePlatform.Android)
             return;
+        if (launchFailed)
+        {
+            launchFailed = false;
+            uiHandler.KillSetter();
+            ProgressBarManager.started = false;
+            uiHandler.SetAndShowError("Prelaunch checks failed!");
+        }
         currInstName = JNIStorage.instance.instancesDropdown.options[JNIStorage.instance.instancesDropdown.value].text;
 
         if (JNIStorage.apiClass.GetStatic<bool>("gameReady") && !gameReady) {
@@ -75,7 +84,7 @@ public class InstanceButton : MonoBehaviour
             if (!JNIStorage.apiClass.CallStatic<bool>("prelaunch", JNIStorage.activity, JNIStorage.instancesObj,
                     instance.raw))
             {
-                JNIStorage.instance.uiHandler.SetAndShowError("Prelaunch checks failed!");
+                launchFailed = true;
             }
             else
             {
