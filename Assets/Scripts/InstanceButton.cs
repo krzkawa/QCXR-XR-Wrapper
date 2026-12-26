@@ -66,6 +66,7 @@ public class InstanceButton : MonoBehaviour
 
     public void LaunchCurrentInstance()
     {
+        if (InstanceActions.IsBusy()) return;
         if (JNIStorage.GetInstance(currInstName) == null)
         {
             Debug.Log("Instance is null!");

@@ -28,15 +28,7 @@ public class OfflineAccountWindow : MonoBehaviour
         OfflineAccountWindow result = window.AddComponent<OfflineAccountWindow>();
         result.create = create;
 
-        // The translations would put the texts of the sign out window back
-        foreach (TMP_Text text in window.GetComponentsInChildren<TMP_Text>(true))
-        {
-            foreach (MonoBehaviour component in text.GetComponents<MonoBehaviour>())
-            {
-                // A component is null if its script is missing
-                if (component != null && component != text) component.enabled = false;
-            }
-        }
+        UiCopy.StopTranslations(window);
 
         RectTransform popout = (RectTransform)window.transform.Find("Popout");
         popout.sizeDelta = new Vector2(popout.sizeDelta.x, 220);
@@ -48,9 +40,9 @@ public class OfflineAccountWindow : MonoBehaviour
         result.nameLabel = MakeNameBox(createButton.gameObject, popout);
         createButton.name = "Create";
         createButton.GetComponentInChildren<TMP_Text>(true).text = "Create";
-        SetClick(createButton.gameObject, result.Submit);
-        SetClick(popout.Find("Back").gameObject, result.Close);
-        SetClick(window, result.Close);
+        UiCopy.SetClick(createButton.gameObject, result.Submit);
+        UiCopy.SetClick(popout.Find("Back").gameObject, result.Close);
+        UiCopy.SetClick(window, result.Close);
         // Otherwise a tap on the name closes the window, because it goes on to the background
         popout.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;
 
@@ -71,12 +63,7 @@ public class OfflineAccountWindow : MonoBehaviour
         area.anchoredPosition = new Vector2(0, 6);
         area.sizeDelta = new Vector2(320, 44);
 
-        Image background = box.GetComponent<Image>();
-        Image popoutBackground = popout.GetComponent<Image>();
-        background.sprite = popoutBackground.sprite;
-        background.type = popoutBackground.type;
-        background.pixelsPerUnitMultiplier = popoutBackground.pixelsPerUnitMultiplier;
-        background.color = new Color(1, 1, 1, 0.1f);
+        UiCopy.MakeBox(box, popout.GetComponent<Image>());
 
         TMP_Text label = box.GetComponentInChildren<TMP_Text>(true);
         label.enableWordWrapping = false;
@@ -99,14 +86,6 @@ public class OfflineAccountWindow : MonoBehaviour
         PlayerName = value;
         nameLabel.text = value.Length > 0 ? value : Hint;
         nameLabel.alpha = value.Length > 0 ? 1 : 0.4f;
-    }
-
-    // Replaces the click event, because a copied button still does what the original does
-    private static void SetClick(GameObject target, UnityEngine.Events.UnityAction action)
-    {
-        Button button = target.GetComponent<Button>();
-        button.onClick = new Button.ButtonClickedEvent();
-        button.onClick.AddListener(action);
     }
 
     public void Open()

@@ -29,6 +29,8 @@ public class InstanceManager : MonoBehaviour
     [SerializeField] private GameObject modPrefab;
     [SerializeField] private GameObject modArray;
     [SerializeField] private APIHandler apiHandler;
+    private InstanceActions actions;
+    private int shownPage;
     
     public void Start()
     {
@@ -50,6 +52,7 @@ public class InstanceManager : MonoBehaviour
 
     public void CreateCustomInstance()
     {
+        if (InstanceActions.IsBusy()) return;
         try
         {
             string selectedModloader = loaderDropdown.options[loaderDropdown.value].text;
@@ -126,7 +129,12 @@ public class InstanceManager : MonoBehaviour
     async void CreateInstanceInfoPage(string slug)
     {
         PojlibInstance instance = JNIStorage.GetInstance(slug);
+        // The page can be filled again while the names of the mods are still loading
+        int thisPage = ++shownPage;
         windowHandler.InstanceInfoSetter();
+        if (actions == null)
+            actions = InstanceActions.Make(windowHandler.instanceInfo, instanceTitle.transform.parent, windowHandler);
+        actions.Show(instance, () => CreateInstanceInfoPage(slug));
 
         instanceVersion.text = instance.versionName + " - Fabric";
         instanceTitle.text = instance.instanceName;
@@ -192,6 +200,8 @@ public class InstanceManager : MonoBehaviour
         }
 
         await GetModInfoArray();
+        if (thisPage != shownPage) return;
+        HashSet<string> disabledMods = InstanceActions.DisabledMods(modList);
 
         //sort it
         fetchedMods = fetchedMods.OrderBy(mod => mod.title).ToList();
@@ -205,6 +215,7 @@ public class InstanceManager : MonoBehaviour
                 new(675, modObject.GetComponent<RectTransform>().sizeDelta.y);
             modObject.transform.GetChild(3).GetComponent<Button>().onClick.AddListener(delegate
             {
+                if (InstanceActions.IsBusy()) return;
                 bool deleted = JNIStorage.apiClass.CallStatic<bool>("removeExtraProject", JNIStorage.instancesObj, instance.raw, mod.slug);
                 if (deleted)
                 {
@@ -219,6 +230,7 @@ public class InstanceManager : MonoBehaviour
 
             modObject.transform.GetChild(1).GetComponent<TextMeshProUGUI>().text = mod.title;
             modObject.transform.GetChild(2).GetComponent<TextMeshProUGUI>().text = mod.description;
+            actions.AddToggle(modObject, mod.slug, !disabledMods.Contains(mod.slug.ToLower()));
             if (mod.icon_url != "OFFLINE")
             {
                 apiHandler.DownloadImage(mod.icon_url, modObject.GetComponentInChildren<RawImage>());
@@ -242,6 +254,7 @@ public class InstanceManager : MonoBehaviour
 
     public void RemoveInstance()
     {
+        if (InstanceActions.IsBusy()) return;
         JNIStorage.apiClass.CallStatic<bool>("deleteInstance", JNIStorage.instancesObj, JNIStorage.GetInstance(instanceTitle.text).raw);
         instanceRemoveMenu.SetActive(false);
         windowHandler.InstanceInfoUnsetter();

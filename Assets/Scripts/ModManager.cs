@@ -269,6 +269,7 @@ public class ModManager : MonoBehaviour
     
     public void AddMod()
     {
+        if (InstanceActions.IsBusy()) return;
         MetaParser mp = apiHandler.GetModInfo(currModSlug);
         MetaInfo[] modInfos = apiHandler.GetModDownloads(mp.slug);
         string currentInstanceVer = JNIStorage.GetInstance(InstanceButton.currInstName).versionName;

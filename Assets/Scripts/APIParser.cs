@@ -114,6 +114,7 @@ public class PojlibMod
     public string slug;
     public string version;
     public string download_link;
+    public bool disabled;
     public AndroidJavaObject raw;
 
     public static PojlibMod Parse(AndroidJavaObject raw)
@@ -124,6 +125,7 @@ public class PojlibMod
         mod.slug = raw.Get<string>("slug");
         mod.version = raw.Get<string>("version");
         mod.download_link = raw.Get<string>("download_link");
+        mod.disabled = raw.Get<bool>("disabled");
         return mod;
     }
 }
