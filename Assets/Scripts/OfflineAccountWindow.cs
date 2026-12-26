@@ -33,7 +33,8 @@ public class OfflineAccountWindow : MonoBehaviour
         {
             foreach (MonoBehaviour component in text.GetComponents<MonoBehaviour>())
             {
-                if (component != text) component.enabled = false;
+                // A component is null if its script is missing
+                if (component != null && component != text) component.enabled = false;
             }
         }
 
