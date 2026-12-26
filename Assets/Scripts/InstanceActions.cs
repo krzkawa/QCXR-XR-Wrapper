@@ -32,10 +32,10 @@ public class InstanceActions : MonoBehaviour
         GameObject restore = UiCopy.CopyButton(actions.updateButton, buttons, "BackupsButton", "World Backups", actions.ShowBackups);
 
         // The two buttons of the scene leave space for one more above and one below them
-        MoveTo(actions.updateButton, -62);
-        MoveTo(copy, -108.8f);
-        MoveTo(restore, -155.7f);
-        MoveTo(buttons.Find("DeleteButton").gameObject, -202.6f);
+        MoveTo(actions.updateButton, -66);
+        MoveTo(copy, -111);
+        MoveTo(restore, -156);
+        MoveTo(buttons.Find("DeleteButton").gameObject, -201);
         return actions;
     }
 
@@ -150,6 +150,10 @@ public class InstanceActions : MonoBehaviour
         title.rectTransform.offsetMax -= new Vector2(ToggleWidth + 10, 0);
         description.rectTransform.offsetMax -= new Vector2(ToggleWidth + 10, 0);
 
+        // A second line of the name would be drawn over the description
+        title.enableWordWrapping = false;
+        title.overflowMode = description.overflowMode = TextOverflowModes.Truncate;
+
         GameObject toggle = null;
         void ShowState()
         {
@@ -171,6 +175,8 @@ public class InstanceActions : MonoBehaviour
             }
         });
         RectTransform area = (RectTransform)toggle.transform;
+        // The update button is turned around, because its page is. The rows are turned back already
+        area.localRotation = Quaternion.identity;
         area.anchorMin = area.anchorMax = new Vector2(1, 0.5f);
         area.pivot = new Vector2(0.5f, 0.5f);
         area.anchoredPosition = new Vector2(-75 - ToggleWidth / 2, 0);
