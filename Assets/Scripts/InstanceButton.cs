@@ -28,6 +28,8 @@ public class InstanceButton : MonoBehaviour
             {
                 await Task.Delay(200);
                 XRGeneralSettings.Instance.Manager.DeinitializeLoader();
+                // The game waits for this before it starts its own VR session
+                JNIStorage.apiClass.SetStatic("lobbyClosed", true);
             }
 
             LeanTween.value(ScreenFade.gameObject,0, 1, 1).setOnUpdate(alpha => ScreenFade.alpha = alpha).setOnComplete(() => FinishAnim());
