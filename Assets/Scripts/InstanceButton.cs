@@ -30,6 +30,11 @@ public class InstanceButton : MonoBehaviour
                 XRGeneralSettings.Instance.Manager.DeinitializeLoader();
                 // The game waits for this before it starts its own VR session
                 JNIStorage.apiClass.SetStatic("lobbyClosed", true);
+                // Unity keeps running behind the game, but nobody sees it. Leave the processor and the GPU to the game
+                foreach (Camera lobbyCamera in Camera.allCameras)
+                    lobbyCamera.enabled = false;
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = 5;
             }
 
             LeanTween.value(ScreenFade.gameObject,0, 1, 1).setOnUpdate(alpha => ScreenFade.alpha = alpha).setOnComplete(() => FinishAnim());
