@@ -46,14 +46,15 @@ public class BackupWindow : MonoBehaviour
             label.enableAutoSizing = false;
             label.fontSize = 20;
             label.enableWordWrapping = false;
-            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.overflowMode = TextOverflowModes.Truncate;
             label.richText = false; // The names of worlds can contain anything
             result.rows.Add(box);
         }
+        // The window is turned around, so the right side has the lower numbers
         result.previous = UiCopy.CopyButton(button, popout, "Previous", "Newer", () => result.Show(result.page - 1));
-        Place(result.previous, new Vector2(-90, -180), new Vector2(160, 46));
+        Place(result.previous, new Vector2(90, -180), new Vector2(160, 46));
         result.next = UiCopy.CopyButton(button, popout, "Next", "Older", () => result.Show(result.page + 1));
-        Place(result.next, new Vector2(90, -180), new Vector2(160, 46));
+        Place(result.next, new Vector2(-90, -180), new Vector2(160, 46));
         button.SetActive(false);
         return result;
     }
@@ -80,7 +81,7 @@ public class BackupWindow : MonoBehaviour
         page = newPage;
         title.text = backups.Length == 0
             ? "There are no backups yet. Your worlds are backed up when you press Play."
-            : "Pick a backup to restore. It becomes a world of its own, and your current one stays.";
+            : "Pick a backup. It becomes a new world, and your current one stays.";
         for (int i = 0; i < RowsPerPage; i++)
         {
             int index = page * RowsPerPage + i;
