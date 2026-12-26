@@ -13,16 +13,15 @@ public class KeyboardHandler : MonoBehaviour
     public AudioSource keyPop;
     private static bool isShift;
 
-    // The name in the window for a new offline account, which only exists after it was opened once
-    [HideInInspector] public TMP_InputField offlineName;
-    public TMP_InputField FieldTemplate => searchBox;
+    // The window for a new offline account, which only exists after it was opened once. It draws the name itself.
+    [HideInInspector] public OfflineAccountWindow offlineAccountWindow;
+    private bool IsNamingAccount => offlineAccountWindow != null && offlineAccountWindow.isActiveAndEnabled;
 
     // The text field that the keys write to, or null if none is open
     private TMP_InputField ActiveField
     {
         get
         {
-            if (offlineName != null && offlineName.IsActive()) return offlineName;
             if (searchBox.IsActive()) return searchBox;
             if (ramSetter.IsActive()) return ramSetter;
             return instanceEditor.IsActive() ? instanceEditor : null;
@@ -41,15 +40,20 @@ public class KeyboardHandler : MonoBehaviour
 
     private void Update()
     {
-        keyboard.SetActive(ActiveField != null);
+        keyboard.SetActive(IsNamingAccount || ActiveField != null);
     }
 
     private void Write(string text)
     {
+        if (IsNamingAccount)
+        {
+            offlineAccountWindow.Write(text);
+            keyPop.Play();
+            return;
+        }
+
         TMP_InputField field = ActiveField;
         if (field == null) return;
-        // Text that is set from code isn't limited by the field itself
-        if (field.characterLimit > 0 && field.text.Length >= field.characterLimit) return;
         field.text += text;
         keyPop.Play();
     }
@@ -61,6 +65,13 @@ public class KeyboardHandler : MonoBehaviour
 
     public void BackspacePress()
     {
+        if (IsNamingAccount)
+        {
+            offlineAccountWindow.Backspace();
+            keyPop.Play();
+            return;
+        }
+
         TMP_InputField field = ActiveField;
         if (field == null || field.text.Length == 0) return;
         field.text = field.text.Remove(field.text.Length - 1, 1);
@@ -88,6 +99,6 @@ public class KeyboardHandler : MonoBehaviour
     public void SpacePress()
     {
         // Names can't have spaces, and the keyboard has no key for an underscore
-        Write(ActiveField == offlineName ? "_" : " ");
+        Write(IsNamingAccount ? "_" : " ");
     }
 }
