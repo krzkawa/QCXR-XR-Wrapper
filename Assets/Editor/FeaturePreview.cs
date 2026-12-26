@@ -44,6 +44,9 @@ public static class FeaturePreview
             row.transform.GetChild(2).GetComponent<TextMeshProUGUI>().text = "Using async path-tracing to hide Block-/Entities that are not visible, and some more text.";
             actions.AddToggle(row, names[i], i != 2);
         }
+        // A button that shows its back to the player can't be clicked
+        foreach (UnityEngine.UI.Button button in windows.instanceInfo.GetComponentsInChildren<UnityEngine.UI.Button>())
+            Debug.Log("FeaturePreview: " + button.name + (Vector3.Dot(button.transform.forward, canvas.transform.forward) > 0 ? " faces the player" : " IS TURNED AWAY"));
         Save("instance");
 
         JNIText(windows, "Updated: jade, modmenu, waystones, xaeros-minimap, appleskin and 4 more. Also needed and installed: fabric-api, balm. Failed: litematica.");
@@ -60,7 +63,7 @@ public static class FeaturePreview
             rows[i].GetComponentInChildren<TMP_Text>(true).text = "2" + i + " Dec 21:13   " + (120 + i) + " MB   " + (i == 1 ? "A world with a very long name that somebody typed for fun, really" : "New World");
         }
         foreach (string name in new[] { "Previous", "Next" }) backups.transform.Find("Popout/" + name).gameObject.SetActive(true);
-        backups.transform.Find("Popout/Text (TMP)").GetComponent<TMP_Text>().text = "Pick a backup to restore. It becomes a world of its own, and your current one stays.";
+        backups.transform.Find("Popout/Text (TMP)").GetComponent<TMP_Text>().text = "Pick a backup. It becomes a new world, and your current one stays.";
         Save("backups");
     }
 
