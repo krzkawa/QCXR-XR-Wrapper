@@ -79,7 +79,6 @@ public class LoginHandler : MonoBehaviour
 	    isLoggedIn = false;
 	    selectedAccountUsername = selected;
 	    selectedAccountUUID = accountUUIDMap[selected];
-	    Debug.Log(selectedAccountUUID);
 	    loginText.SetActive(true);
 	    JNIStorage.apiClass.CallStatic("login", JNIStorage.activity, selectedAccountUsername == AddAccount ? null : selectedAccountUUID);
 	    CheckVerification();
@@ -182,7 +181,7 @@ public class LoginHandler : MonoBehaviour
 	    string accName = JNIStorage.accountObj.Get<string>("username");
 	    string accUUID = JNIStorage.accountObj.Get<string>("uuid");
 	    bool offline = JNIStorage.accountObj.Get<bool>("isOffline");
-	    Debug.Log("Logged Into " + accName + " | " + accUUID);
+	    Debug.Log("Logged in, offline account: " + offline);
 	    loginText.SetActive(false);
 	    isLoggedIn = true;
 	    config = JsonConvert.DeserializeObject<ConfigHandler.Config>(configFile);
