@@ -11,7 +11,6 @@ public class InstanceButton : MonoBehaviour
 {
     public static string currInstName;
     private bool hasDefaulted;
-    public ConfigHandler configHandler;
     public UIHandler uiHandler;
     public CanvasGroup ScreenFade;
     bool gameReady = false;
@@ -54,7 +53,8 @@ public class InstanceButton : MonoBehaviour
     {
         if (Application.platform != RuntimePlatform.Android) return;
         currInstName = JNIStorage.instance.instancesDropdown.options[JNIStorage.instance.instancesDropdown.value].text;
-        configHandler.SetLastSelectedInstance(JNIStorage.instance.instancesDropdown.value);
+        // The field of this script was never set in the scene
+        JNIStorage.instance.configHandler.SetLastSelectedInstance(JNIStorage.instance.instancesDropdown.value);
     }
 
     private static void CreateDefaultInstance(string name)
